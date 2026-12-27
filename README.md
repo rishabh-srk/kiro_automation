@@ -29,6 +29,16 @@ npx playwright show-report               # open the HTML report
 
 On Windows PowerShell, use `npx.cmd` if script execution is blocked.
 
+## Continuous integration
+
+`.github/workflows/playwright.yml` runs every spec in `tests/` on Chromium:
+
+- on push to `main` and `feature/**` branches, and on pull requests into `main`
+- on a schedule: Monday to Friday at 09:00 Asia/Kolkata (runs from `main` only)
+- manually from the Actions tab ("Run workflow")
+
+Each run uploads the HTML report as `playwright-report-<attempt>`. Failed runs also upload `test-results-<attempt>` with screenshots, videos and traces. Download an artifact, unzip it and run `npx playwright show-report <folder>` to view the report.
+
 ## Project structure
 
 ```

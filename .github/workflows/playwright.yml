@@ -1,0 +1,66 @@
+name: Playwright Tests
+
+on:
+  # Manual run from the Actions tab (or `gh workflow run`).
+  workflow_dispatch:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  # Weekdays (Mon-Fri) at 09:00 India Standard Time.
+  # Scheduled runs only start from the default branch (main).
+  schedule:
+    - cron: '0 9 * * 1-5'
+      timezone: 'Asia/Kolkata'
+
+permissions:
+  contents: read
+
+# Cancel an older run of the same workflow on the same branch or PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Run Playwright tests (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Runs every spec in tests/ on the chromium project. Firefox and WebKit
+      # projects are skipped because only Chromium is installed.
+      - name: Run Playwright tests
+        run: npx playwright test --project=chromium
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report-${{ github.run_attempt }}
+          path: playwright-report/
+          retention-days: 30
+
+      # Traces, screenshots and videos of failed tests.
+      - name: Upload failure evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-results-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 30
+          if-no-files-found: ignore
