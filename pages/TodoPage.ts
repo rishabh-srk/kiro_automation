@@ -48,6 +48,26 @@ export class TodoPage {
     await item.getByRole('button', { name: 'Delete' }).click();
   }
 
+  /** Double-clicks a todo's label and returns the edit textbox. */
+  async startEditing(title: string): Promise<Locator> {
+    await this.itemByTitle(title).getByTestId('todo-title').dblclick();
+    return this.page.getByTestId('todo-item').getByRole('textbox', { name: 'Edit' });
+  }
+
+  async editTodo(title: string, newTitle: string): Promise<void> {
+    const input = await this.startEditing(title);
+    await input.fill(newTitle);
+    await input.press('Enter');
+  }
+
+  async filterBy(filter: 'All' | 'Active' | 'Completed'): Promise<void> {
+    await this.page.getByRole('link', { name: filter, exact: true }).click();
+  }
+
+  async clearCompleted(): Promise<void> {
+    await this.clearCompletedButton.click();
+  }
+
   async expectTodoTitles(titles: string[]): Promise<void> {
     await expect(this.todoItems).toHaveText(titles);
   }
