@@ -35,6 +35,7 @@ On Windows PowerShell, use `npx.cmd` if script execution is blocked.
 fixtures/todo.fixture.ts   Fixture that opens the app and provides a TodoPage
 pages/TodoPage.ts          Page object: locators, actions, assertion helpers
 tests/todo.spec.ts         Tests: add, delete, complete, todo count
+tests/todo-manage.spec.ts  Tests: edit, filters, clear completed, persistence
 playwright.config.ts       Config (baseURL, browsers, reporter)
 ```
 
@@ -44,6 +45,10 @@ playwright.config.ts       Config (baseURL, browsers, reporter)
 - Delete a todo (only the selected one is removed)
 - Mark a todo as completed ("Clear completed" appears)
 - Verify the items-left count (add, complete, delete, mark all)
+- Edit a todo (save on Enter, trim, cancel on Escape, delete when emptied)
+- Filters (All, Active, Completed, selected-filter highlight)
+- Clear completed
+- Persistence after a page reload
 
 ## Adding tests
 

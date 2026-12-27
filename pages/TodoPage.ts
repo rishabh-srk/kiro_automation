@@ -33,8 +33,11 @@ export class TodoPage {
     }
   }
 
+  /** Matches the todo whose title is exactly `title` (not a substring). */
   itemByTitle(title: string): Locator {
-    return this.todoItems.filter({ hasText: title });
+    return this.todoItems.filter({
+      has: this.page.getByTestId('todo-title').getByText(title, { exact: true }),
+    });
   }
 
   async completeTodo(title: string): Promise<void> {
@@ -46,6 +49,34 @@ export class TodoPage {
     // The delete button is only shown on hover.
     await item.hover();
     await item.getByRole('button', { name: 'Delete' }).click();
+  }
+
+  /** Double-clicks a todo's label and returns its edit textbox once visible. */
+  async startEditing(title: string): Promise<Locator> {
+    const item = this.itemByTitle(title);
+    await item.getByTestId('todo-title').dblclick();
+    // While editing, the label is replaced by the textbox, so the title can no longer
+    // identify the item. Only the item being edited has the `editing` class.
+    const input = this.todoItems
+      .and(this.page.locator('.editing'))
+      .getByRole('textbox', { name: 'Edit' });
+    await expect(input).toBeVisible();
+    await expect(input).toHaveValue(title);
+    return input;
+  }
+
+  async editTodo(title: string, newTitle: string): Promise<void> {
+    const input = await this.startEditing(title);
+    await input.fill(newTitle);
+    await input.press('Enter');
+  }
+
+  async filterBy(filter: 'All' | 'Active' | 'Completed'): Promise<void> {
+    await this.page.getByRole('link', { name: filter, exact: true }).click();
+  }
+
+  async clearCompleted(): Promise<void> {
+    await this.clearCompletedButton.click();
   }
 
   async expectTodoTitles(titles: string[]): Promise<void> {
