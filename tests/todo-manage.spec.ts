@@ -19,7 +19,10 @@ test.describe('TodoMVC: edit, filter and clear', () => {
 
       await todoPage.editTodo(BUY_MILK, '   Buy bread   ');
 
-      await todoPage.expectTodoTitles(['Buy bread']);
+      // toHaveText normalizes whitespace, so compare the raw text content.
+      await expect
+        .poll(() => todoPage.todoItems.getByTestId('todo-title').allTextContents())
+        .toEqual(['Buy bread']);
     });
 
     test('cancels the edit on Escape', async ({ todoPage }) => {
@@ -29,7 +32,17 @@ test.describe('TodoMVC: edit, filter and clear', () => {
       await input.fill('Something else');
       await input.press('Escape');
 
+      await expect(input).toBeHidden();
       await todoPage.expectTodoTitles([BUY_MILK]);
+      await expect(todoPage.page.getByText('Something else')).toHaveCount(0);
+    });
+
+    test('edits only the exact title when titles overlap', async ({ todoPage }) => {
+      await todoPage.addTodos([BUY_MILK, `${BUY_MILK} 2`]);
+
+      await todoPage.editTodo(BUY_MILK, 'Buy cheese');
+
+      await todoPage.expectTodoTitles(['Buy cheese', `${BUY_MILK} 2`]);
     });
 
     test('removes the todo when the title is cleared', async ({ todoPage }) => {
@@ -61,9 +74,14 @@ test.describe('TodoMVC: edit, filter and clear', () => {
       await todoPage.expectTodoTitles([WALK_DOG]);
     });
 
-    test('All shows every todo again', async ({ todoPage }) => {
+    test('All shows every todo again', async ({ todoPage, page }) => {
       await todoPage.filterBy('Completed');
+      await expect(page).toHaveURL(/#\/completed$/);
+      await todoPage.expectTodoTitles([WALK_DOG]);
+
       await todoPage.filterBy('All');
+
+      await expect(page).toHaveURL(/#\/$/);
 
       await todoPage.expectTodoTitles([BUY_MILK, WALK_DOG, WRITE_TESTS]);
     });
@@ -81,6 +99,7 @@ test.describe('TodoMVC: edit, filter and clear', () => {
       await todoPage.addTodos([BUY_MILK, WALK_DOG, WRITE_TESTS]);
       await todoPage.completeTodo(BUY_MILK);
       await todoPage.completeTodo(WRITE_TESTS);
+      await expect(todoPage.clearCompletedButton).toBeVisible();
 
       await todoPage.clearCompleted();
 
@@ -94,6 +113,8 @@ test.describe('TodoMVC: edit, filter and clear', () => {
     test('keeps todos and their state after a reload', async ({ todoPage, page }) => {
       await todoPage.addTodos([BUY_MILK, WALK_DOG]);
       await todoPage.completeTodo(BUY_MILK);
+      await todoPage.expectTodoCompleted(BUY_MILK);
+      await todoPage.expectRemainingCount(1);
 
       await page.reload();
 
